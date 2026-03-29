@@ -1,17 +1,45 @@
 import { NextResponse } from 'next/server'
-import { sampleCars } from '../data/sampleCars'
-import { CarValuationInput, CarValuationResult } from '../types'
+import { sampleCars } from '../../../data/sampleCars'
+import { CarValuationInput, CarValuationResult, DatabaseCar } from '../../../types'
 
-// Valuation algorithm (simple version - will improve with ML later)
-export function calculateValuation(input: CarValuationInput): CarValuationResult {
-  const { make, model, year, odometer, transmission, fuelType, condition } = input
+// Supabase client (only initialized if env vars present)
+let supabase: any = null
+if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+  const { createClient } = await import('@supabase/supabase-js')
+  supabase = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL,
+    process.env.SUPABASE_SERVICE_ROLE_KEY
+  )
+}
 
-  // Find matching cars from sample data
-  const matches = sampleCars.filter(car =>
+async function fetchMatchingCars(make: string, model: string, year: number): Promise<DatabaseCar[]> {
+  // Try Supabase first if configured
+  if (supabase) {
+    const { data, error } = await supabase
+      .from('car_listings')
+      .select('*')
+      .ilike('make', make)
+      .ilike('model', model)
+      .gte('year', year - 2)
+      .lte('year', year + 2)
+
+    if (!error && data && data.length > 0) {
+      return data
+    }
+    // If no data in DB, fall back to sample data
+  }
+
+  // Fallback to sample data
+  return sampleCars.filter(car =>
     car.make.toLowerCase() === make.toLowerCase() &&
     car.model.toLowerCase() === model.toLowerCase() &&
-    Math.abs(car.year - year) <= 2 // allow 2 year tolerance
+    Math.abs(car.year - year) <= 2
   )
+}
+
+// Valuation algorithm (simple version - will improve with ML later)
+export function calculateValuation(input: CarValuationInput, matches: DatabaseCar[]): CarValuationResult {
+  const { make, model, year, odometer, transmission, fuelType, condition } = input
 
   if (matches.length === 0) {
     return {
@@ -85,7 +113,7 @@ export function calculateValuation(input: CarValuationInput): CarValuationResult
     priceRange,
     confidence,
     notes: [
-      `Based on ${matches.length} comparable listing(s) from ${new Set(matches.map(m => m.source)).join(', ')}`,
+      `Based on ${matches.length} comparable listing(s) from ${Array.from(new Set(matches.map(m => m.source))).join(', ')}`,
       `Adjustments applied: odometer (${odometer}km), condition (${condition}), transmission (${transmission})`,
       'This is an estimate only. Actual value may vary based on market conditions, service history, and location.'
     ],
@@ -105,7 +133,10 @@ export async function POST(request: Request) {
       )
     }
 
-    const result = calculateValuation(input)
+    // Fetch matching cars from Supabase or sample data
+    const matches = await fetchMatchingCars(input.make, input.model, input.year)
+
+    const result = calculateValuation(input, matches)
 
     return NextResponse.json(result, { status: 200 })
   } catch (error) {

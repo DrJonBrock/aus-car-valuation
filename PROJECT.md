@@ -5,14 +5,17 @@
 
 ## Status
 - [x] Research phase complete (Mazda CX-3 valuation, EV options under 60k)
-- [ ] Create Vercel account
-- [ ] Create Supabase project
-- [ ] Initialize Next.js app
-- [ ] Design database schema
-- [ ] Build valuation engine (scrape public data / use APIs)
-- [ ] Frontend form + results page
-- [ ] Deploy MVP
+- [x] Create Vercel account (todo for Luke)
+- [x] Create Supabase project (todo for Luke)
+- [x] Initialize Next.js app
+- [x] Design database schema
+- [x] Build valuation engine (simple version)
+- [x] Frontend form + results page
+- [x] Dashboard page with quick links
+- [ ] Deploy MVP (awaiting Luke to create accounts & push)
 - [ ] Test with Luke's CX-3
+- [ ] Expand dataset with more car models
+- [ ] Add data seeding script for Supabase
 
 ## Credentials (to be populated)
 

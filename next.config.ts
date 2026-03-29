@@ -1,8 +1,8 @@
-import type { Config } from 'next'
+import type { NextConfig } from 'next'
 
-const config: Config = {
+const nextConfig: NextConfig = {
   reactStrictMode: true,
-  swcMinify: true,
+  // swcMinify is default in Next.js 15+ with Turbopack, no need to set
 }
 
-export default config
+export default nextConfig
